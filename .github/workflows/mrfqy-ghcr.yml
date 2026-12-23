@@ -1,0 +1,48 @@
+name: Mrfqy Analytics GHCR
+
+on:
+  push:
+    branches: [mrfqy, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: mrfqy-ghcr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        run: |
+          OWNER="${{ github.repository_owner }}"
+          VERSION="v3.5.1-mrfqy.${{ github.run_number }}"
+          TAGS="ghcr.io/${OWNER}/mrfqy-analytics:latest"
+          TAGS="${TAGS},ghcr.io/${OWNER}/mrfqy-analytics:${VERSION}"
+          TAGS="${TAGS},ghcr.io/${OWNER}/mrfqy-analytics:sha-${{ github.sha }}"
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=mrfqy-analytics
+          cache-to: type=gha,mode=min,scope=mrfqy-analytics,ignore-error=true
