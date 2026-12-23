@@ -13,6 +13,7 @@ export function UpdateNotice({ user, config }) {
   const [dismissed, setDismissed] = useState(checked);
 
   const allowUpdate =
+    process.env.DISABLE_UPDATES !== '1' &&
     process.env.NODE_ENV === 'production' &&
     user?.isAdmin &&
     !config?.updatesDisabled &&

@@ -1,5 +1,7 @@
-import { Column, Label, Text, TextField } from '@umami/react-zen';
+import { Button, Column, Label, Text, TextField } from '@umami/react-zen';
+import { ExternalLink } from '@/components/icons';
 import { useConfig, useMessages } from '@/components/hooks';
+import { mrfqyAdminMarketingUrl } from '@/lib/mrfqy-id';
 
 const SCRIPT_NAME = 'script.js';
 
@@ -44,6 +46,17 @@ export function WebsiteTrackingCode({
         resize="none"
         className="code-textarea"
       />
+      <Button
+        variant="primary"
+        onPress={() => window.open(mrfqyAdminMarketingUrl(websiteId), '_blank', 'noopener,noreferrer')}
+      >
+        <ExternalLink style={{ marginInlineEnd: 6 }} />
+        Use on my Mrfqy store
+      </Button>
+      <Text color="muted" style={{ fontSize: 12 }}>
+        Opens your store Marketing pixels with this Website ID filled in. Nothing is enabled until you
+        save in the admin.
+      </Text>
     </Column>
   );
 }

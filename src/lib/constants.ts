@@ -17,11 +17,21 @@ export const PARTIAL_AUTH_TOKEN_TYPE = 'partial-auth';
 // Lifetime of a Redis-backed auth session, refreshed on every authenticated
 // request so an active user is never signed out.
 export const AUTH_SESSION_TTL = 60 * 60 * 24 * 30;
-export const HOMEPAGE_URL = 'https://umami.is';
-export const DOCS_URL = 'https://umami.is/docs';
-export const REPO_URL = 'https://github.com/umami-software/umami';
-export const UPDATES_URL = 'https://api.umami.is/v1/updates';
-export const TELEMETRY_PIXEL = 'https://i.umami.is/a.png';
+
+/** Customer-facing product name (never "Umami" in UI). */
+export const APP_DISPLAY_NAME = 'Mrfqy Analytics';
+export const PRODUCT_HOME_URL = 'https://mrfqy.com/analytics';
+export const MRFQY_ADMIN_URL = process.env.NEXT_PUBLIC_MRFQY_ADMIN_URL || 'https://admin.mrfqy.com';
+export const CREDITS_PATH = '/settings/credits';
+export const UPSTREAM_REPO_URL = 'https://github.com/umami-software/umami';
+
+export const HOMEPAGE_URL = PRODUCT_HOME_URL;
+export const DOCS_URL = CREDITS_PATH;
+export const REPO_URL = UPSTREAM_REPO_URL;
+export const UPDATES_URL =
+  process.env.DISABLE_UPDATES === '1' ? '' : 'https://api.umami.is/v1/updates';
+export const TELEMETRY_PIXEL =
+  process.env.DISABLE_TELEMETRY === '1' ? '' : 'https://i.umami.is/a.png';
 export const FAVICON_URL = 'https://icons.duckduckgo.com/ip3/{{domain}}.ico';
 export const LINKS_URL = `${globalThis?.location?.origin}/q`;
 export const PIXELS_URL = `${globalThis?.location?.origin}/p`;
@@ -244,13 +254,13 @@ export const ROLE_PERMISSIONS = {
 
 export const THEME_COLORS = {
   light: {
-    primary: '#2680eb',
+    primary: '#a21caf',
     text: '#838383',
     line: '#d9d9d9',
     fill: '#f9f9f9',
   },
   dark: {
-    primary: '#2680eb',
+    primary: '#e879f9',
     text: '#7b7b7b',
     line: '#3a3a3a',
     fill: '#191919',
@@ -258,7 +268,7 @@ export const THEME_COLORS = {
 } as const;
 
 export const CHART_COLORS = [
-  '#2680eb',
+  '#a21caf',
   '#9256d9',
   '#44b556',
   '#e68619',

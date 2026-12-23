@@ -42,6 +42,23 @@ async function findUser(criteria: Prisma.UserFindUniqueArgs, options: GetUserOpt
       role: true,
       createdAt: true,
       twoFactorRequired: true,
+      mrfqySub: true,
+    },
+  });
+}
+
+export async function getUserByMrfqySub(mrfqySub: string, options: GetUserOptions = {}) {
+  const { includePassword = false, showDeleted = false } = options;
+  return prisma.client.user.findFirst({
+    where: { mrfqySub, ...(showDeleted ? {} : { deletedAt: null }) },
+    select: {
+      id: true,
+      username: true,
+      password: includePassword,
+      role: true,
+      createdAt: true,
+      twoFactorRequired: true,
+      mrfqySub: true,
     },
   });
 }
@@ -92,6 +109,7 @@ export async function createUser(data: {
   username: string;
   password: string;
   role: Role;
+  mrfqySub?: string;
 }) {
   return prisma.client.user.create({
     data,
