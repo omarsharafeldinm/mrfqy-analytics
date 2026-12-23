@@ -1,6 +1,7 @@
 'use client';
 
-import { Column, Heading, LinkButton, Text } from '@umami/react-zen';
+import { Column, Heading, Text } from '@umami/react-zen';
+import { LinkButton } from '@/components/common/LinkButton';
 import { APP_DISPLAY_NAME, UPSTREAM_REPO_URL } from '@/lib/constants';
 
 export function CreditsPage() {

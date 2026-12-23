@@ -30,11 +30,11 @@ jobs:
       - name: Image tags
         id: meta
         run: |
-          OWNER="${{ github.repository_owner }}"
+          IMAGE="ghcr.io/${{ github.repository }}"
           VERSION="v3.5.1-mrfqy.${{ github.run_number }}"
-          TAGS="ghcr.io/${OWNER}/mrfqy-analytics:latest"
-          TAGS="${TAGS},ghcr.io/${OWNER}/mrfqy-analytics:${VERSION}"
-          TAGS="${TAGS},ghcr.io/${OWNER}/mrfqy-analytics:sha-${{ github.sha }}"
+          TAGS="${IMAGE}:latest"
+          TAGS="${TAGS},${IMAGE}:${VERSION}"
+          TAGS="${TAGS},${IMAGE}:sha-${{ github.sha }}"
           echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/build-push-action@v6
@@ -44,5 +44,7 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: ${{ steps.meta.outputs.tags }}
+          provenance: false
+          sbom: false
           cache-from: type=gha,scope=mrfqy-analytics
           cache-to: type=gha,mode=min,scope=mrfqy-analytics,ignore-error=true
