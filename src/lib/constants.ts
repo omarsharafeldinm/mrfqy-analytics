@@ -28,10 +28,13 @@ export const UPSTREAM_REPO_URL = 'https://github.com/umami-software/umami';
 export const HOMEPAGE_URL = PRODUCT_HOME_URL;
 export const DOCS_URL = CREDITS_PATH;
 export const REPO_URL = UPSTREAM_REPO_URL;
+// Mrfqy Analytics: no upstream update check or usage ping. Releases come
+// through the Mrfqy fork; set MRFQY_UPSTREAM_PING=1 only to opt back in.
+const upstreamPing = process.env.MRFQY_UPSTREAM_PING === '1';
 export const UPDATES_URL =
-  process.env.DISABLE_UPDATES === '1' ? '' : 'https://api.umami.is/v1/updates';
+  upstreamPing && process.env.DISABLE_UPDATES !== '1' ? 'https://api.umami.is/v1/updates' : '';
 export const TELEMETRY_PIXEL =
-  process.env.DISABLE_TELEMETRY === '1' ? '' : 'https://i.umami.is/a.png';
+  upstreamPing && process.env.DISABLE_TELEMETRY !== '1' ? 'https://i.umami.is/a.png' : '';
 export const FAVICON_URL = 'https://icons.duckduckgo.com/ip3/{{domain}}.ico';
 export const LINKS_URL = `${globalThis?.location?.origin}/q`;
 export const PIXELS_URL = `${globalThis?.location?.origin}/p`;
