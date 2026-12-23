@@ -49,7 +49,7 @@ const loginOperation = defineOperation({
     operationId: 'login',
     summary: 'Log in',
     description:
-      'Authenticates a self-hosted Umami user. Users with two-factor authentication receive a short-lived partial token instead of a full bearer token.',
+      'Operator password sign-in (off unless enabled). Users with two-factor authentication receive a short-lived partial token instead of a full bearer token.',
     tags: ['Authentication'],
     requestBody: {
       required: true,

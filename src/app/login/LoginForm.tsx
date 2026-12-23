@@ -6,7 +6,6 @@ import {
   FormField,
   FormSubmitButton,
   Heading,
-  Icon,
   PasswordField,
   Row,
   Text,
@@ -15,7 +14,7 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
-import { Logo } from '@/components/svg';
+import { LogoIcon } from '@/components/svg';
 import { setClientAuthToken } from '@/lib/client';
 import { APP_DISPLAY_NAME } from '@/lib/constants';
 import { consumeReturnUrl } from '@/lib/return-url';
@@ -122,9 +121,7 @@ export function LoginForm({ mrfqyId, passwordLogin, notice, paused }: LoginOptio
         boxShadow: '0 12px 40px rgba(15, 23, 42, 0.08)',
       }}
     >
-      <Icon size="xl">
-        <Logo />
-      </Icon>
+      <LogoIcon size={56} />
       <Column gap="2" alignItems="center">
         <Heading size="2xl" style={{ textAlign: 'center' }}>
           Sign in to {APP_DISPLAY_NAME}

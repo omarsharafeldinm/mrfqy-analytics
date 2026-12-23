@@ -29,21 +29,18 @@ describe('authenticateMcpRequest', () => {
 
     expect(response.status).toBe(401);
     expect(response.headers.get('www-authenticate')).toBe(
-      'Bearer realm="Umami MCP", error="invalid_request"',
+      'Bearer realm="Mrfqy Analytics MCP", error="invalid_request"',
     );
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
-  test.each(['not-a-token', 'not-a-key'])(
-    'rejects non-API-key credentials: %s',
-    async token => {
-      await expect(authenticateMcpRequest(request(token))).resolves.toMatchObject({
-        ok: false,
-        status: 401,
-      });
-      expect(checkApiKeyAuthMock).not.toHaveBeenCalled();
-    },
-  );
+  test.each(['not-a-token', 'not-a-key'])('rejects non-API-key credentials: %s', async token => {
+    await expect(authenticateMcpRequest(request(token))).resolves.toMatchObject({
+      ok: false,
+      status: 401,
+    });
+    expect(checkApiKeyAuthMock).not.toHaveBeenCalled();
+  });
 
   test('accepts self-hosted API keys and preserves owner identity', async () => {
     checkApiKeyAuthMock.mockResolvedValue({

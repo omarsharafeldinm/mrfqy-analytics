@@ -25,7 +25,7 @@ import {
   PanelsLeftBottom,
 } from '@/components/icons';
 import { UserButton } from '@/components/input/UserButton';
-import { Logo } from '@/components/svg';
+import { LogoIcon } from '@/components/svg';
 
 export function SideNav(props: any) {
   const { t, labels } = useMessages();
@@ -98,8 +98,8 @@ export function SideNav(props: any) {
           flexGrow="1"
         >
           {!isCollapsed && (
-            <IconLabel icon={<Logo />}>
-              <Text weight="bold">umami</Text>
+            <IconLabel icon={<LogoIcon />}>
+              <Text weight="bold">Mrfqy Analytics</Text>
             </IconLabel>
           )}
           <PanelButton />

@@ -28,7 +28,7 @@ export default async function ({
 
 export const metadata: Metadata = {
   title: {
-    template: '%s | Umami',
-    default: 'Websites | Umami',
+    template: '%s | Mrfqy Analytics',
+    default: 'Websites | Mrfqy Analytics',
   },
 };
