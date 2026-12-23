@@ -7,6 +7,8 @@ import { getClientInfo, hasBlockedIp } from '@/lib/detect';
 import { truncateString } from '@/lib/format';
 import { createToken, parseToken } from '@/lib/jwt';
 import { fetchWebsite } from '@/lib/load';
+import { mrfqyMode } from '@/lib/mrfqy-config';
+import { countEvent } from '@/lib/mrfqy-limits';
 import { parseRequest } from '@/lib/request';
 import { badRequest, forbidden, json, serverError } from '@/lib/response';
 import { safeDecodeURI, safeDecodeURIComponent } from '@/lib/url';
@@ -101,6 +103,15 @@ export async function POST(request: Request) {
     // IP block
     if (await hasBlockedIp(ip)) {
       return forbidden();
+    }
+
+    // Mrfqy Analytics: monthly event allowance per website owner. Over it,
+    // events are dropped quietly so the site itself keeps working.
+    if (websiteId && mrfqyMode()) {
+      const site = await fetchWebsite(websiteId);
+      if (site && !(await countEvent(site.userId ?? site.createdBy))) {
+        return json({ beep: 'boop' });
+      }
     }
 
     const createdAt = timestamp !== undefined ? new Date(timestamp * 1000) : new Date();

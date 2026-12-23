@@ -14,6 +14,7 @@ import {
   updateWebsite,
 } from '@/queries/prisma';
 import { updateWebsiteRequestSchema } from '../request-schema';
+import { reportEvent } from '@/lib/mrfqy-config';
 
 export async function GET(
   request: Request,
@@ -123,6 +124,7 @@ export async function DELETE(
   }
 
   await deleteWebsite(websiteId);
+  reportEvent({ kind: 'website_deleted', sub: auth.user.mrfqySub, detail: { websiteId } });
 
   return ok();
 }

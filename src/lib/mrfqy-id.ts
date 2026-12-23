@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, randomBytes } from 'crypto';
 import jwt from 'jsonwebtoken';
+export { safeReturnPath } from './mrfqy-path';
 
 export const MRFQY_OIDC_COOKIE = 'mrfqy_oidc';
 
@@ -19,7 +20,31 @@ export function mrfqyOidcConfigured() {
 }
 
 export function mrfqyPasswordLoginAllowed() {
-  return process.env.MRFQY_ALLOW_PASSWORD_LOGIN === '1';
+  // Mrfqy Analytics: Mrfqy ID is the way in. Password login is a break-glass
+  // switch for the operator only.
+  return !mrfqyOidcConfigured() || process.env.MRFQY_ALLOW_PASSWORD_LOGIN === '1';
+}
+
+/** Where people open Mrfqy Analytics. Never taken from request headers. */
+export function mrfqyPublicUrl() {
+  return (process.env.MRFQY_PUBLIC_URL || 'https://analytics.mrfqy.com').replace(/\/$/, '');
+}
+
+/** Server-to-server Mrfqy API origin (e.g. http://api:3001); defaults to the issuer's. */
+export function mrfqyApiBase() {
+  return (process.env.MRFQY_API_URL || new URL(mrfqyOidcIssuer()).origin).replace(/\/$/, '');
+}
+
+/** An issuer endpoint reached directly, while tokens still name the public issuer. */
+function issuerServerUrl(path: string) {
+  const issuerPath = new URL(mrfqyOidcIssuer()).pathname.replace(/\/$/, '');
+  return `${mrfqyApiBase()}${issuerPath}${path}`;
+}
+
+export function mrfqyClientAuthHeader() {
+  const id = process.env.MRFQY_OIDC_CLIENT_ID || '';
+  const secretValue = process.env.MRFQY_OIDC_CLIENT_SECRET || '';
+  return `Basic ${Buffer.from(`${id}:${secretValue}`).toString('base64')}`;
 }
 
 export function pkceChallengePair() {
@@ -73,7 +98,6 @@ export async function exchangeAuthorizationCode(opts: {
   redirectUri: string;
   codeVerifier: string;
 }) {
-  const issuer = mrfqyOidcIssuer();
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
     code: opts.code,
@@ -82,10 +106,11 @@ export async function exchangeAuthorizationCode(opts: {
     client_secret: process.env.MRFQY_OIDC_CLIENT_SECRET!,
     code_verifier: opts.codeVerifier,
   });
-  const res = await fetch(`${issuer}/token`, {
+  const res = await fetch(issuerServerUrl('/token'), {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body,
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -95,6 +120,32 @@ export async function exchangeAuthorizationCode(opts: {
 }
 
 type Jwks = { keys: JsonWebKey[] };
+let jwksCache: { at: number; keys: JsonWebKey[] } | null = null;
+
+async function signingKey(kid: string) {
+  const fresh = jwksCache && Date.now() - jwksCache.at < 10 * 60_000;
+  if (!fresh || !jwksCache!.keys.some(k => (k as { kid?: string }).kid === kid)) {
+    const res = await fetch(issuerServerUrl('/jwks'), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error('jwks_unavailable');
+    jwksCache = { at: Date.now(), keys: ((await res.json()) as Jwks).keys ?? [] };
+  }
+  const jwk = jwksCache!.keys.find(k => (k as { kid?: string }).kid === kid);
+  if (!jwk) throw new Error('jwks_key_missing');
+  return createPublicKey({ key: jwk, format: 'jwk' });
+}
+
+export type MrfqyClaims = {
+  iss?: string;
+  aud?: string | string[];
+  exp?: number;
+  iat?: number;
+  email?: string;
+  email_verified?: boolean;
+  sub?: string;
+  nonce?: string;
+  name?: string;
+  mrfqy_admin?: boolean;
+};
 
 export async function verifyIdToken(idToken: string, nonce: string) {
   const issuer = mrfqyOidcIssuer();
@@ -103,23 +154,22 @@ export async function verifyIdToken(idToken: string, nonce: string) {
   if (!decoded || typeof decoded === 'string' || !decoded.header.kid) {
     throw new Error('invalid_id_token');
   }
-  const jwks = (await fetch(`${issuer}/.well-known/jwks.json`).then(r => r.json())) as Jwks;
-  const jwk = jwks.keys.find(k => (k as { kid?: string }).kid === decoded.header.kid);
-  if (!jwk) throw new Error('jwks_key_missing');
-  const key = createPublicKey({ key: jwk, format: 'jwk' });
-  const payload = jwt.verify(idToken, key, {
+  const payload = jwt.verify(idToken, await signingKey(decoded.header.kid), {
     algorithms: ['RS256'],
     issuer,
     audience: clientId,
-  }) as jwt.JwtPayload & { email?: string; email_verified?: boolean; sub?: string; nonce?: string };
+  }) as MrfqyClaims;
   if (payload.nonce !== nonce) throw new Error('nonce_mismatch');
-  if (payload.email_verified === false) throw new Error('email_not_verified');
+  if (payload.email_verified !== true) throw new Error('email_not_verified');
   if (!payload.sub || !payload.email) throw new Error('missing_claims');
   return payload;
 }
 
 export function mrfqyAdminMarketingUrl(websiteId: string, locale = 'en') {
-  const base = (process.env.NEXT_PUBLIC_MRFQY_ADMIN_URL || 'https://admin.mrfqy.com').replace(/\/$/, '');
+  const base = (process.env.NEXT_PUBLIC_MRFQY_ADMIN_URL || 'https://admin.mrfqy.com').replace(
+    /\/$/,
+    '',
+  );
   const url = new URL(`${base}/${locale}/dashboard/marketing`);
   url.searchParams.set('pixel', 'umami');
   url.searchParams.set('websiteId', websiteId.trim());

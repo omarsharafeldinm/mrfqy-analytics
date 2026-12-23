@@ -26,6 +26,7 @@ import { ensureArray } from '@/lib/utils';
 import { getApiKeyByHash, updateApiKeyLastUsed } from '@/queries/prisma/apiKey';
 import { getShare } from '@/queries/prisma/share';
 import { getUser } from '@/queries/prisma/user';
+import { mrfqyAccessAllowed } from '@/lib/mrfqy-config';
 
 const log = debug('umami:auth');
 
@@ -126,6 +127,12 @@ export async function checkAuth(request: Request) {
         await redis.client.expire(authKey, key.ttl).catch(e => log(e));
       }
     }
+  }
+
+  // Mrfqy Analytics: blocked accounts and a paused app lose access within 30 seconds.
+  if (user?.mrfqySub && !(await mrfqyAccessAllowed(user.mrfqySub))) {
+    log('Mrfqy account blocked or app paused');
+    user = null;
   }
 
   // A session issued while 2FA was required but not set up stays restricted until enrollment

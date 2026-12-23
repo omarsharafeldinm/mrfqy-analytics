@@ -23,20 +23,27 @@ export function LoginPageWrapper({ children }: PropsWithChildren) {
   return (
     <Column
       alignItems="center"
-      justifyContent="flex-start"
-      height="100vh"
+      justifyContent="center"
+      minHeight="100vh"
       backgroundColor="surface-raised"
-      style={{ paddingTop: '15vh' }}
+      style={{ padding: '48px 16px' }}
     >
       {children}
     </Column>
   );
 }
 
-export function LoginPage() {
+export type LoginOptions = {
+  mrfqyId: boolean;
+  passwordLogin: boolean;
+  notice: string;
+  paused: boolean;
+};
+
+export function LoginPage(props: LoginOptions) {
   return (
     <LoginPageWrapper>
-      <LoginForm />
+      <LoginForm {...props} />
     </LoginPageWrapper>
   );
 }

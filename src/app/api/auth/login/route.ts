@@ -12,8 +12,14 @@ import { getTwoFactorConfigurationError, isTwoFactorConfigured } from '@/lib/two
 import { getTwoFactorRequiredReason } from '@/lib/two-factor/policy';
 import { getAllUserTeams, getUserByUsername } from '@/queries/prisma';
 import { loginRequestSchema } from './schema';
+import { mrfqyPasswordLoginAllowed } from '@/lib/mrfqy-id';
 
 export async function POST(request: Request) {
+  // Mrfqy Analytics signs people in with Mrfqy ID only.
+  if (!mrfqyPasswordLoginAllowed()) {
+    return unauthorized({ code: 'password-login-disabled' });
+  }
+
   const { body, error } = await parseRequest(request, loginRequestSchema, { skipAuth: true });
 
   if (error) {
