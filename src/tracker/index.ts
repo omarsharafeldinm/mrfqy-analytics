@@ -324,8 +324,12 @@ type MetricEntry = PerformanceEntry & {
 
   const endpoint = `${host.replace(/\/$/, '')}__COLLECT_API_ENDPOINT__`;
   const screen = `${width}x${height}`;
-  const eventRegex = /data-umami-event-([\w-_]+)/;
-  const eventNameAttribute = `${_data}umami-event`;
+  // Mrfqy Analytics: data-mrfqy-event works alongside the original attribute.
+  const eventRegex = /data-(?:mrfqy|umami)-event-([\w-_]+)/;
+  const eventNameAttributes = [`${_data}mrfqy-event`, `${_data}umami-event`];
+  const eventSelector = eventNameAttributes.map(a => `[${a}]`).join(',');
+  const eventNameOf = (el: Element) =>
+    el.getAttribute(eventNameAttributes[0]) || el.getAttribute(eventNameAttributes[1]);
   const delayDuration = 300;
 
   /* Helper functions */
@@ -438,7 +442,7 @@ type MetricEntry = PerformanceEntry & {
 
   const handleClicks = () => {
     const trackElement = async (el: Element, onAsyncHook?: (hook: Promise<unknown>) => void) => {
-      const eventName = el.getAttribute(eventNameAttribute);
+      const eventName = eventNameOf(el);
       if (eventName) {
         const eventData: EventData = {};
 
@@ -453,7 +457,7 @@ type MetricEntry = PerformanceEntry & {
     const onClick = (e: MouseEvent) => {
       const el = e.target as Element | null;
       if (!el || typeof el.closest !== 'function') return;
-      const eventEl = el.closest(`[${eventNameAttribute}]`);
+      const eventEl = el.closest(eventSelector);
       if (!eventEl) return;
 
       // Unloading the page would cancel an async beforeSend before the event is sent,
@@ -798,6 +802,10 @@ type MetricEntry = PerformanceEntry & {
       getSession: () => ({ cache, website }),
       ...errors,
     } as UmamiTracker;
+  }
+  // Mrfqy Analytics: the same tracker as window.mrfqy.
+  if (!(window as unknown as { mrfqy?: UmamiTracker }).mrfqy) {
+    (window as unknown as { mrfqy?: UmamiTracker }).mrfqy = window.umami;
   }
 
   if (distinctId) {

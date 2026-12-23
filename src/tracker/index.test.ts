@@ -3,6 +3,7 @@ import type { BeforeSend } from './index';
 
 afterEach(() => {
   delete (window as Window & { umami?: unknown }).umami;
+  delete (window as Window & { mrfqy?: unknown }).mrfqy;
   delete (window as Window & { umamiConfig?: unknown }).umamiConfig;
   delete (document as Document & { currentScript?: HTMLScriptElement | null }).currentScript;
   delete (document as Document & { readyState?: DocumentReadyState }).readyState;
@@ -101,7 +102,7 @@ test('ignores clicks dispatched on non-element targets', async () => {
 });
 
 // Clicks a same-tab tracked link against a collector that never responds.
-const clickTrackedLink = async (beforeSend?: BeforeSend) => {
+const clickTrackedLink = async (beforeSend?: BeforeSend, attribute = 'data-umami-event') => {
   const script = document.createElement('script');
   script.src = 'https://analytics.example.com/script.js';
   script.dataset.websiteId = 'website-id';
@@ -127,7 +128,7 @@ const clickTrackedLink = async (beforeSend?: BeforeSend) => {
 
   const link = document.createElement('a');
   link.href = '#buy';
-  link.setAttribute('data-umami-event', 'buy-click');
+  link.setAttribute(attribute, 'buy-click');
   document.body.appendChild(link);
 
   // The tracker listens in the capture phase, so it has run by the time this fires.
@@ -139,6 +140,14 @@ const clickTrackedLink = async (beforeSend?: BeforeSend) => {
   await vi.waitFor(() => expect(sent.some(s => s.name === 'buy-click')).toBe(true));
   return { held, event: sent.find(s => s.name === 'buy-click') };
 };
+
+// Mrfqy Analytics: sites can use data-mrfqy-event and window.mrfqy.
+test('tracks clicks on data-mrfqy-event and exposes window.mrfqy', async () => {
+  const { event } = await clickTrackedLink(undefined, 'data-mrfqy-event');
+
+  expect(event).toMatchObject({ keepalive: true });
+  expect((window as unknown as { mrfqy?: unknown }).mrfqy).toBe(window.umami);
+});
 
 // A slow or stalled collector must never hold up the site's own navigation.
 test('lets tracked link clicks navigate without waiting for the collector', async () => {
